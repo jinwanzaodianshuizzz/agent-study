@@ -1,5 +1,6 @@
 from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from application.order_application import create_order
@@ -167,4 +168,16 @@ async def create_order_api(
         raise HTTPException(
             status_code=400,
             detail=str(exc),
+        )
+
+    except IntegrityError:
+        raise HTTPException(
+            status_code=409,
+            detail="订单数据冲突，请检查请求参数或订单状态",
+        )
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            detail="数据库操作失败",
         )
