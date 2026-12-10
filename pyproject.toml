@@ -1,0 +1,23 @@
+[project]
+name = "agentstudy"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Edison", email = "ouyangjie@sikulifang.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "email-validator>=2.4.0",
+    "fastapi>=0.166.0",
+    "psycopg[binary]>=3.3.10",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[project.scripts]
+agentstudy = "agentstudy:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
