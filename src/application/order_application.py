@@ -6,9 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from services.order_service import (
     create_order_record,
-    get_order_by_request_id,
+    get_order_by_request_id, get_order_by_id, update_order_status, pay_order,
 )
-from services.stock_service import deduct_stock
+from services.stock_service import deduct_stock, restore_stock
 
 
 async def create_order(
@@ -62,3 +62,58 @@ async def create_order(
         )
 
         return order
+
+async def cancel_order(
+    db: AsyncSession,
+    order_id: int,
+):
+    async with db.begin():
+        order = await get_order_by_id(
+            db=db,
+            order_id=order_id,
+        )
+
+        if order is None:
+            raise ValueError("订单不存在")
+
+        success = await update_order_status(
+            db=db,
+            order_id=order_id,
+            current_status="PENDING",
+            target_status="CANCELLED",
+        )
+
+        if not success:
+            raise ValueError("当前订单状态不允许取消")
+
+        # 恢复订单购买的库存
+        restored = await restore_stock(
+            db=db,
+            stock_id=order.stock_id,
+            quantity=order.quantity,
+        )
+
+        if not restored:
+            raise ValueError("库存恢复失败")
+
+        return order
+
+async def pay_order_application(
+    db: AsyncSession,
+    order_id: int,
+):
+    async with db.begin():
+        success = await pay_order(
+            db=db,
+            order_id=order_id,
+        )
+
+        if not success:
+            raise ValueError(
+                "订单不存在或当前订单状态不允许支付"
+            )
+
+        return {
+            "order_id": order_id,
+            "status": "PAID",
+        }

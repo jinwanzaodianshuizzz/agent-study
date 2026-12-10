@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from application.order_application import create_order
+from application.order_application import create_order, cancel_order, pay_order_application
 from application.stock_application import purchase_stock
 from application.user_application import register_user
 from models import Base, User, Stock
@@ -174,6 +174,73 @@ async def create_order_api(
         raise HTTPException(
             status_code=409,
             detail="订单数据冲突，请检查请求参数或订单状态",
+        )
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            detail="数据库操作失败",
+        )
+
+
+@app.post("/orders/{order_id}/cancel")
+async def cancel_order_api(
+        order_id: int,
+        db: AsyncSession = Depends(get_db),
+):
+    try:
+        order = await cancel_order(
+            db=db,
+            order_id=order_id,
+        )
+
+        return {
+            "message": "订单取消成功",
+            "order_id": order.id,
+            "order_no": order.order_no,
+            "status": order.status,
+        }
+
+    except ValueError as exc:
+        message = str(exc)
+
+        if message == "订单不存在":
+            raise HTTPException(
+                status_code=404,
+                detail=message,
+            )
+
+        raise HTTPException(
+            status_code=400,
+            detail=message,
+        )
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            detail="数据库操作失败",
+        )
+
+@app.post("/orders/{order_id}/pay")
+async def pay_order_api(
+        order_id: int,
+        db: AsyncSession = Depends(get_db),
+):
+    try:
+        result = await pay_order_application(
+            db=db,
+            order_id=order_id,
+        )
+
+        return {
+            "message": "订单支付成功",
+            **result,
+        }
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
         )
 
     except SQLAlchemyError:

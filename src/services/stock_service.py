@@ -99,3 +99,19 @@ async def deduct_stock_optimistic(
 
     return DeductResult.VERSION_CONFLICT
 
+async def restore_stock(
+        db: AsyncSession,
+        stock_id: int,
+        quantity: int,
+) -> bool:
+    result = await db.execute(
+        update(Stock)
+        .where(
+            Stock.id == stock_id,
+        )
+        .values(
+            quantity=Stock.quantity + quantity,
+        )
+    )
+
+    return result.rowcount > 0
